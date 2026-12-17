@@ -1,0 +1,1639 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://github.com/pzaino/thecrowler/main/schemas/crowler-agent-schema.json",
+    "type": "object",
+    "title": "The CROWler Agents and Jobs Config Schema",
+    "properties": {
+        "format_version": {
+            "type": "string",
+            "description": "Schema/runtime compatibility marker. v1=legacy jobs-only, v2=identity-enabled.",
+            "enum": [
+                "v1",
+                "v2"
+            ]
+        },
+        "agent_identity": {
+            "type": "object",
+            "description": "Optional explicit identity definition for a CROWler Agent. If omitted, identity is derived from job definitions for backward compatibility.",
+            "properties": {
+                "agent_id": {
+                    "type": "string",
+                    "description": "Stable unique identifier for the agent. If omitted, it is derived from the job name."
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Human-readable agent name. Must match jobs[].name if both are defined."
+                },
+                "version": {
+                    "type": "string",
+                    "description": "Agent version identifier (semantic versioning recommended).",
+                    "default": "0.0.0"
+                },
+                "agent_type": {
+                    "type": "string",
+                    "description": "Declared agent role (e.g. observer, executor, planner, coordinator).",
+                    "enum": [
+                        "observer",
+                        "executor",
+                        "planner",
+                        "coordinator"
+                    ],
+                    "default": "executor"
+                },
+                "owner": {
+                    "type": "string",
+                    "description": "Owner of the agent (e.g. system, user:<id>, org:<id>)."
+                },
+                "trust_level": {
+                    "type": "string",
+                    "description": "Security trust level for the agent.",
+                    "enum": [
+                        "untrusted",
+                        "restricted",
+                        "trusted",
+                        "system"
+                    ],
+                    "default": "restricted"
+                },
+                "capabilities": {
+                    "type": "array",
+                    "description": "Explicit list of capabilities granted to the agent.",
+                    "default": [
+                        "all"
+                    ],
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "all",
+                            "network_access",
+                            "file_system_access",
+                            "db_read",
+                            "db_write",
+                            "plugin_execution",
+                            "api_request",
+                            "command_execution",
+                            "emit_event",
+                            "schedule_event",
+                            "call_plugin",
+                            "ai_reasoning",
+                            "delegate",
+                            "tool_execution",
+                            "goal_execution"
+                        ]
+                    }
+                },
+                "constraints": {
+                    "type": "object",
+                    "description": "Execution and safety constraints applied to the agent.",
+                    "properties": {
+                        "max_steps": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "Maximum number of allowed steps including repetitions. A value of 0 means unlimited."
+                        },
+                        "time_budget": {
+                            "type": "string",
+                            "description": "Maximum execution time budget (e.g. '30m', '2h')."
+                        },
+                        "resource_limits": {
+                            "type": "object",
+                            "description": "Resource usage limits for the agent.",
+                            "properties": {
+                                "cpu_percent": {
+                                    "type": "number",
+                                    "description": "Maximum CPU usage percentage."
+                                },
+                                "memory_mb": {
+                                    "type": "number",
+                                    "description": "Maximum memory usage in megabytes."
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "event_rate_limit": {
+                            "type": "number",
+                            "description": "Maximum number of events the agent can emit per minute."
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "reasoning_mode": {
+                    "type": "string",
+                    "description": "Declared reasoning strategy of the agent. This is descriptive and does not alter execution semantics.",
+                    "enum": [
+                        "fixed",
+                        "adaptive",
+                        "reflective"
+                    ],
+                    "default": "fixed"
+                },
+                "memory": {
+                    "type": "object",
+                    "description": "Memory configuration for the agent. Memory here means the ability to retain information across different runs/executions of the agent.",
+                    "properties": {
+                        "scope": {
+                            "type": "string",
+                            "enum": [
+                                "none",
+                                "ephemeral",
+                                "persistent"
+                            ],
+                            "default": "persistent"
+                        },
+                        "namespace": {
+                            "type": "string",
+                            "description": "Optional namespace used to isolate agent memory."
+                        },
+                        "ttl": {
+                            "type": "string",
+                            "description": "Optional default TTL for ephemeral memory entries (Go duration format, for example '30s')."
+                        },
+                        "retention": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Optional maximum number of records to retain per namespace."
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "goal": {
+                    "type": "string",
+                    "description": "High-level objective of the agent."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Human-readable explanation of the agent purpose."
+                },
+                "audit_tags": {
+                    "type": "array",
+                    "description": "Tags used for auditing, classification, and traceability.",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "self_model": {
+                    "type": "object",
+                    "description": "Self-modification and autonomy permissions for the agent.",
+                    "properties": {
+                        "can_modify_identity": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Whether the agent is allowed to modify its own identity metadata."
+                        },
+                        "can_spawn_agents": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Whether the agent is allowed to create or register new agents."
+                        },
+                        "can_modify_jobs": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Whether the agent is allowed to modify its own jobs or execution steps."
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "agent_contract": {
+                    "type": "object",
+                    "description": "Declarative contract describing guarantees, assumptions, and operational boundaries of the agent.",
+                    "properties": {
+                        "guarantees": {
+                            "type": "array",
+                            "description": "Explicit guarantees provided by the agent during execution.",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "assumptions": {
+                            "type": "array",
+                            "description": "Assumptions the agent makes about its environment, inputs, or dependencies.",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "forbidden_actions": {
+                            "type": "array",
+                            "description": "Explicitly forbidden behaviors, even if capabilities might otherwise allow them.",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "failure_policy": {
+                            "type": "string",
+                            "description": "Declared behavior when the agent cannot complete its goal.",
+                            "enum": [
+                                "fail_fast",
+                                "retry",
+                                "emit_event",
+                                "delegate"
+                            ],
+                            "default": "emit_event"
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "additionalProperties": false
+        },
+        "jobs": {
+            "type": "array",
+            "description": "List of jobs in the configuration.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "The name of the job."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "A brief description of the job.",
+                        "minLength": 1
+                    },
+                    "process": {
+                        "type": "string",
+                        "description": "The process type, either 'serial' or 'parallel'.",
+                        "enum": [
+                            "serial",
+                            "parallel"
+                        ]
+                    },
+                    "trigger_type": {
+                        "type": "string",
+                        "description": "The type of trigger for the job. Note: Event also means scheduled events, not just immediate events.",
+                        "enum": [
+                            "interval",
+                            "event",
+                            "manual",
+                            "signal",
+                            "agent"
+                        ]
+                    },
+                    "trigger_name": {
+                        "type": "string",
+                        "description": "The name of the trigger associated with the job. If the trigger_type is 'interval', this should be the interval expressed as 'every X minutes' or 'at date and time'. If the trigger_type is 'event', this should be the event_type. If the trigger_type is 'manual', this should be the agent's trigger-name (a name used to start this agent from another one).",
+                        "examples": [
+                            "every 5 minutes",
+                            "at 2022-01-01T00:00:00Z",
+                            "My Event Type",
+                            "HUP",
+                            "My Agent Name"
+                        ],
+                        "allOf": [
+                            {
+                                "if": {
+                                    "properties": {
+                                        "trigger_type": {
+                                            "const": "interval"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "trigger_name": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "string",
+                                                    "pattern": "^every\\s+\\d+\\s+minutes$",
+                                                    "description": "Must be in the format 'every X minutes'"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "pattern": "^at\\s+\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+                                                    "description": "Must be a valid ISO8601 date-time format starting with 'at'"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "properties": {
+                                        "trigger_type": {
+                                            "const": "event"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "trigger_name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Should be the event type."
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "properties": {
+                                        "trigger_type": {
+                                            "const": "signal"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "trigger_name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Should be the name of the signal."
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "properties": {
+                                        "trigger_type": {
+                                            "const": "agent"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "trigger_name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Should be the name of the agent."
+                                        }
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "steps": {
+                        "type": "array",
+                        "description": "List of steps in the job, each defined by an action and parameters. Each Step takes the output of the previous step as input.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "description": {
+                                    "type": "string",
+                                    "description": "A brief description of the step.",
+                                    "minLength": 1
+                                },
+                                "action": {
+                                    "type": "string",
+                                    "description": "The action to be performed in this step.\nAPIRequest: Make a RESTful API request.\nAIInteraction: Interact with one of the known AI models (via API).\nDBQuery: Query a database.\nRunCommand: Run a command on the system.\nPluginExecution: Execute a CROWler's plugin.\nCreateEvent: Create an event in the CROWler system.\nDecision takes a decision based on the output of the previous step.\nAgentToolLoop: Run an explicitly enabled, bounded tool-calling loop over vetted read-only tools.\nAgentGoalRun: Run a bounded goal that succeeds only when deterministic acceptance criteria pass against trusted evidence.",
+                                    "enum": [
+                                        "APIRequest",
+                                        "AIInteraction",
+                                        "DBQuery",
+                                        "RunCommand",
+                                        "PluginExecution",
+                                        "CreateEvent",
+                                        "Decision",
+                                        "AgentToolLoop",
+                                        "AgentGoalRun"
+                                    ]
+                                },
+                                "params": {
+                                    "type": "object",
+                                    "description": "Parameters for the action. This is a free section, however, there are some specific parameter names that are expected for each action. For example, for the 'APIRequest' action, the 'url' parameter is expected. For the 'AIInteraction' action, the 'model' and 'prompt' parameters are expected. For the 'DBQuery' action, the 'query' parameter is expected. For the 'RunCommand' action, the 'command' parameter is expected. For the 'PluginExecution' action, the 'plugin_name' parameter is expected. Also, when referring to data from the previous response in the 'params' section, the data must be referred to as '$response' followed by the key of the data. For example, if the previous response has a key 'status_code', it should be referred to as '$response.status_code'.",
+                                    "additionalProperties": true
+                                },
+                                "retry": {
+                                    "type": "object",
+                                    "description": "Retry policy used when the action returns an execution error.",
+                                    "properties": {
+                                        "max_retries": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 100,
+                                            "description": "Maximum number of retries after the initial action failure."
+                                        },
+                                        "base_delay": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Initial delay before retrying, expressed as a Go duration such as 250ms, 1s or 2s."
+                                        },
+                                        "backoff": {
+                                            "type": "number",
+                                            "minimum": 1,
+                                            "maximum": 10,
+                                            "description": "Exponential backoff multiplier."
+                                        },
+                                        "max_delay": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Maximum delay between retries, expressed as a Go duration."
+                                        }
+                                    },
+                                    "required": [
+                                        "max_retries"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "allOf": [
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "PluginExecution"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "plugin_name": {
+                                                        "type": "string",
+                                                        "description": "The name of the plugin to be executed."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "plugin_name"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "APIRequest"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "url": {
+                                                        "type": "string",
+                                                        "description": "The URL to make the request to."
+                                                    },
+                                                    "request_type": {
+                                                        "type": "string",
+                                                        "description": "The type of request to be made.",
+                                                        "enum": [
+                                                            "GET",
+                                                            "POST",
+                                                            "PUT",
+                                                            "DELETE"
+                                                        ]
+                                                    },
+                                                    "headers": {
+                                                        "type": "object",
+                                                        "description": "Headers to be included in the request.",
+                                                        "additionalProperties": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "body": {
+                                                        "type": "object",
+                                                        "description": "The body of the request in case of POST and PUT request_type.",
+                                                        "additionalProperties": true
+                                                    }
+                                                },
+                                                "required": [
+                                                    "url",
+                                                    "request_type"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "AIInteraction"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "messages": {
+                                                        "type": "array",
+                                                        "description": "An array of message objects for chat-based endpoints.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "role": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "system",
+                                                                        "user",
+                                                                        "assistant"
+                                                                    ],
+                                                                    "description": "The role of the message sender."
+                                                                },
+                                                                "content": {
+                                                                    "type": "string",
+                                                                    "description": "The content of the message."
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "role",
+                                                                "content"
+                                                            ],
+                                                            "additionalProperties": false
+                                                        }
+                                                    },
+                                                    "prompt": {
+                                                        "type": "string",
+                                                        "description": "The prompt to be sent to the AI model."
+                                                    },
+                                                    "temperature": {
+                                                        "type": "number",
+                                                        "description": "The temperature parameter for the AI model.",
+                                                        "minimum": 0,
+                                                        "maximum": 1
+                                                    },
+                                                    "max_tokens": {
+                                                        "type": "integer",
+                                                        "description": "The max_tokens parameter for the AI model.",
+                                                        "minimum": 1
+                                                    },
+                                                    "top_p": {
+                                                        "type": "number",
+                                                        "description": "The top_p parameter for the AI model.",
+                                                        "minimum": 0,
+                                                        "maximum": 1
+                                                    },
+                                                    "frequency_penalty": {
+                                                        "type": "number",
+                                                        "description": "The frequency_penalty parameter for the AI model.",
+                                                        "minimum": 0
+                                                    },
+                                                    "presence_penalty": {
+                                                        "type": "number",
+                                                        "description": "The presence_penalty parameter for the AI model.",
+                                                        "minimum": 0
+                                                    },
+                                                    "stop": {
+                                                        "oneOf": [
+                                                            {
+                                                                "type": "string",
+                                                                "description": "A string at which to stop generating further tokens."
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                },
+                                                                "description": "An array of strings, any of which will stop token generation when encountered."
+                                                            }
+                                                        ]
+                                                    },
+                                                    "model": {
+                                                        "type": "string",
+                                                        "description": "The model to be used for the AI interaction."
+                                                    },
+                                                    "api_key": {
+                                                        "type": "string",
+                                                        "description": "The API key to be used for the AI interaction."
+                                                    },
+                                                    "logit_bias": {
+                                                        "type": "object",
+                                                        "description": "The logit_bias parameter for the AI model.",
+                                                        "additionalProperties": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "n": {
+                                                        "type": "integer",
+                                                        "description": "The n parameter for the AI model.",
+                                                        "minimum": 1
+                                                    },
+                                                    "user": {
+                                                        "type": "string",
+                                                        "description": "The user to be used for the AI interaction."
+                                                    },
+                                                    "tools": {
+                                                        "type": "array",
+                                                        "description": "Inert function declarations offered to the model. They are validated and serialized but never executed by CROWler.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "type": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "function"
+                                                                    ]
+                                                                },
+                                                                "function": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "name": {
+                                                                            "type": "string",
+                                                                            "minLength": 1
+                                                                        },
+                                                                        "description": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "parameters": {
+                                                                            "type": "object",
+                                                                            "description": "JSON Schema object constraining the function arguments.",
+                                                                            "properties": {
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "enum": [
+                                                                                        "object"
+                                                                                    ]
+                                                                                },
+                                                                                "properties": {
+                                                                                    "type": "object"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "array",
+                                                                                    "items": {
+                                                                                        "type": "string"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "type"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "name",
+                                                                        "parameters"
+                                                                    ],
+                                                                    "additionalProperties": true
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "type",
+                                                                "function"
+                                                            ],
+                                                            "additionalProperties": true
+                                                        }
+                                                    },
+                                                    "tool_choice": {
+                                                        "description": "How the model may use declared tools: auto, none, required, or a function selector.",
+                                                        "oneOf": [
+                                                            {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "auto",
+                                                                    "none",
+                                                                    "required"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "type": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "function"
+                                                                        ]
+                                                                    },
+                                                                    "function": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "name": {
+                                                                                "type": "string",
+                                                                                "minLength": 1
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "name"
+                                                                        ],
+                                                                        "additionalProperties": true
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "type",
+                                                                    "function"
+                                                                ],
+                                                                "additionalProperties": true
+                                                            }
+                                                        ]
+                                                    },
+                                                    "output_mode": {
+                                                        "type": "string",
+                                                        "description": "CROWler-side output contract: raw preserves the provider response map, normalized returns the stable typed shape. Distinct from OpenAI response_format, which passes through untouched.",
+                                                        "enum": [
+                                                            "raw",
+                                                            "normalized"
+                                                        ]
+                                                    }
+                                                },
+                                                "oneOf": [
+                                                    {
+                                                        "required": [
+                                                            "model",
+                                                            "prompt"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "required": [
+                                                            "model",
+                                                            "messages"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "DBQuery"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "db_user": {
+                                                        "type": "string",
+                                                        "description": "The username to be used for the database connection. If no db_user, db_password, db_host, db_port, db_name, db_type are provided, the connection will be made using the CROWler current DB itself."
+                                                    },
+                                                    "db_password": {
+                                                        "type": "string",
+                                                        "description": "The password to be used for the database connection. If no db_user, db_password, db_host, db_port, db_name, db_type are provided, the connection will be made using the CROWler current DB itself."
+                                                    },
+                                                    "db_host": {
+                                                        "type": "string",
+                                                        "description": "The host to be used for the database connection. If no db_user, db_password, db_host, db_port, db_name, db_type are provided, the connection will be made using the CROWler current DB itself."
+                                                    },
+                                                    "db_port": {
+                                                        "type": "integer",
+                                                        "description": "The port to be used for the database connection. If no db_user, db_password, db_host, db_port, db_name, db_type are provided, the connection will be made using the CROWler current DB itself."
+                                                    },
+                                                    "db_name": {
+                                                        "type": "string",
+                                                        "description": "The name of the database to be used. If no db_user, db_password, db_host, db_port, db_name, db_type are provided, the connection will be made using the CROWler current DB itself."
+                                                    },
+                                                    "db_type": {
+                                                        "type": "string",
+                                                        "description": "The type of the database to be used. If no db_user, db_password, db_host, db_port, db_name, db_type are provided, the connection will be made using the CROWler current DB itself.",
+                                                        "enum": [
+                                                            "postgres",
+                                                            "sqlite"
+                                                        ]
+                                                    },
+                                                    "query": {
+                                                        "type": "string",
+                                                        "description": "The SQL query to be executed on the database. When using values from the previous step, they must be expressed as `$response` followed by the key of the data. For example, if the previous response has a key 'user_id', it should be referred to as `$response.user_id`."
+                                                    }
+                                                },
+                                                "oneOf": [
+                                                    {
+                                                        "required": [
+                                                            "query"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "RunCommand"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "command": {
+                                                        "type": "string",
+                                                        "description": "The command to be executed on the system. When using values from the previous step, they must be expressed as `$response` followed by the key of the data. For example, if the previous response has a key 'user_id', it should be referred to as `$response.user_id`."
+                                                    }
+                                                },
+                                                "oneOf": [
+                                                    {
+                                                        "required": [
+                                                            "command"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "CreateEvent"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "event_name": {
+                                                        "type": "string",
+                                                        "description": "The name of the event to be created. When referring values from the previous step, they must be expressed as `$response` followed by the key of the data. For example, if the previous response has a key 'user_id', it should be referred to as `$response.user_id`."
+                                                    },
+                                                    "event_type": {
+                                                        "type": "string",
+                                                        "description": "The type of the event to be created. When referring values from the previous step, they must be expressed as `$response` followed by the key of the data. For example, if the previous response has a key 'user_id', it should be referred to as `$response.user_id`."
+                                                    },
+                                                    "source": {
+                                                        "type": "string",
+                                                        "description": "The CROWler Source ID for this event, if applicable. (If no source is related to this event then this field should contain 0). When referring values from the previous step, they must be expressed as `$response` followed by the key of the data. For example, if the previous response has a key 'source_id', it should be referred to as `$response.source_id`.",
+                                                        "additionalProperties": true
+                                                    }
+                                                },
+                                                "required": [
+                                                    "event_name",
+                                                    "event_type"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "Decision"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "condition": {
+                                                        "type": "object",
+                                                        "description": "The condition to be evaluated.",
+                                                        "properties": {
+                                                            "condition_type": {
+                                                                "type": "string",
+                                                                "description": "The condition to be evaluated.",
+                                                                "enum": [
+                                                                    "if",
+                                                                    "switch"
+                                                                ]
+                                                            },
+                                                            "expression": {
+                                                                "type": "string",
+                                                                "description": "The expression to be evaluated. When referring values from the previous step, they must be expressed as `$response` followed by the key of the data. For example, if the previous response has a key 'user_id', it should be referred to as `$response.user_id`.",
+                                                                "examples": [
+                                                                    "$response.status_code",
+                                                                    "$response.status_code == 200",
+                                                                    "$response.status_code == 404 && ($response.body.error == 'Not Found' || $response.body.error == 'Not Found')",
+                                                                    "$response.user_id > 1000"
+                                                                ]
+                                                            },
+                                                            "cases": {
+                                                                "type": "array",
+                                                                "description": "The cases to be evaluated in case of a switch condition.When referring values from the previous step, they must be expressed as `$response` followed by the key of the data. For example, if the previous response has a key 'user_id', it should be referred to as `$response.user_id`.",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "case": {
+                                                                            "type": "string",
+                                                                            "description": "The case to be evaluated."
+                                                                        },
+                                                                        "agent_name": {
+                                                                            "type": "string",
+                                                                            "description": "The agent's name to use to call the agent execution from this point."
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            "on_true": {
+                                                                "type": "object",
+                                                                "description": "The Agent to be called if the condition is true. This Agent MUST be registered in the Agents list.",
+                                                                "properties": {
+                                                                    "agent_name": {
+                                                                        "type": "string",
+                                                                        "description": "The Agent's name to allow the execution to continue."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "agent_name"
+                                                                ]
+                                                            },
+                                                            "on_false": {
+                                                                "type": "object",
+                                                                "description": "The Agent's name to call if the condition is false.",
+                                                                "properties": {
+                                                                    "agent_name": {
+                                                                        "type": "string",
+                                                                        "description": "The agent's name to be used to call the agent execution from this point."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "agent_name"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "oneOf": [
+                                                            {
+                                                                "required": [
+                                                                    "condition_type",
+                                                                    "expression",
+                                                                    "on_true",
+                                                                    "on_false"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "required": [
+                                                                    "condition_type",
+                                                                    "expression",
+                                                                    "cases"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "condition"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "properties": {
+                                            "action": {
+                                                "const": "AgentToolLoop"
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "params": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "provider": {
+                                                        "type": "string",
+                                                        "description": "Registered LLM provider name (default openai-compatible)."
+                                                    },
+                                                    "url": {
+                                                        "type": "string",
+                                                        "description": "OpenAI-compatible chat completions endpoint."
+                                                    },
+                                                    "auth": {
+                                                        "type": "string",
+                                                        "description": "Optional authorization credential."
+                                                    },
+                                                    "model": {
+                                                        "type": "string",
+                                                        "description": "Tool-capable model name."
+                                                    },
+                                                    "prompt": {
+                                                        "type": "string",
+                                                        "description": "Opening user prompt when messages are absent."
+                                                    },
+                                                    "messages": {
+                                                        "type": "array",
+                                                        "description": "Opening chat messages; take precedence over prompt.",
+                                                        "items": {
+                                                            "type": "object"
+                                                        }
+                                                    },
+                                                    "allowlist": {
+                                                        "type": "array",
+                                                        "description": "Explicit trusted tool names permitted for this run. Required; must be statically declared.",
+                                                        "minItems": 1,
+                                                        "items": {
+                                                            "type": "string",
+                                                            "minLength": 1
+                                                        }
+                                                    },
+                                                    "allowed_sources": {
+                                                        "type": "array",
+                                                        "description": "Optional source-ID scope for resource access.",
+                                                        "items": {
+                                                            "type": "integer",
+                                                            "minimum": 1
+                                                        }
+                                                    },
+                                                    "limits": {
+                                                        "type": "object",
+                                                        "description": "Optional tightening within hard ceilings (4 rounds, 8 calls, 16 KiB per result, 64 KiB total, 30s).",
+                                                        "properties": {
+                                                            "max_model_rounds": {
+                                                                "type": "integer",
+                                                                "minimum": 1
+                                                            },
+                                                            "max_tool_calls": {
+                                                                "type": "integer",
+                                                                "minimum": 1
+                                                            },
+                                                            "max_result_bytes": {
+                                                                "type": "integer",
+                                                                "minimum": 1
+                                                            },
+                                                            "max_total_result_bytes": {
+                                                                "type": "integer",
+                                                                "minimum": 1
+                                                            },
+                                                            "timeout": {
+                                                                "oneOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "number",
+                                                                        "minimum": 0
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "stop_on_tool_error": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "additionalProperties": false
+                                                    },
+                                                    "stop_on_tool_error": {
+                                                        "type": "boolean",
+                                                        "description": "Stop the loop on ordinary tool execution errors."
+                                                    },
+                                                    "mutation_policy": {
+                                                      "type": "object",
+                                                      "description": "Explicit operator opt-in for model-driven state changes. Disabled by default.",
+                                                      "properties": {
+                                                        "enabled": {
+                                                          "type": "boolean",
+                                                          "description": "Enable model-driven mutation tools for this step."
+                                                        },
+                                                        "allowed_operations": {
+                                                          "type": "array",
+                                                          "minItems": 1,
+                                                          "maxItems": 16,
+                                                          "uniqueItems": true,
+                                                          "items": {
+                                                            "type": "string",
+                                                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                                                          }
+                                                        },
+                                                        "issuer": {
+                                                          "type": "string",
+                                                          "minLength": 1,
+                                                          "maxLength": 128
+                                                        },
+                                                        "proposal_ttl": {
+                                                          "type": "string",
+                                                          "pattern": "^[0-9]{1,6}(s|m|h)$"
+                                                        },
+                                                        "max_requests": {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 100
+                                                        },
+                                                        "budget_window": {
+                                                          "type": "string",
+                                                          "pattern": "^[0-9]{1,6}(s|m|h)$"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "enabled"
+                                                      ],
+                                                      "additionalProperties": false,
+                                                      "allOf": [
+                                                        {
+                                                          "if": {
+                                                            "properties": {
+                                                              "enabled": {
+                                                                "const": true
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "enabled"
+                                                            ]
+                                                          },
+                                                          "then": {
+                                                            "required": [
+                                                              "allowed_operations",
+                                                              "issuer",
+                                                              "max_requests",
+                                                              "budget_window"
+                                                            ]
+                                                          }
+                                                        }
+                                                      ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "allowlist"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                  "if": {
+                                    "properties": {
+                                      "action": {
+                                        "const": "AgentGoalRun"
+                                      }
+                                    }
+                                  },
+                                  "then": {
+                                    "properties": {
+                                      "params": {
+                                        "type": "object",
+                                        "properties": {
+                                          "goal_id": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+                                          },
+                                          "objective": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 1024
+                                          },
+                                          "provider": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 64
+                                          },
+                                          "url": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 2048
+                                          },
+                                          "auth": {
+                                            "type": "string",
+                                            "maxLength": 4096
+                                          },
+                                          "model": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 256
+                                          },
+                                          "prompt": {
+                                            "type": "string",
+                                            "maxLength": 16384
+                                          },
+                                          "messages": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 32,
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "role": {
+                                                  "enum": [
+                                                    "system",
+                                                    "user",
+                                                    "assistant"
+                                                  ]
+                                                },
+                                                "content": {
+                                                  "type": "string",
+                                                  "maxLength": 16384
+                                                }
+                                              },
+                                              "required": [
+                                                "role",
+                                                "content"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "allowlist": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 32,
+                                            "uniqueItems": true,
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                                            }
+                                          },
+                                          "allowed_sources": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 32,
+                                            "uniqueItems": true,
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": 1
+                                            }
+                                          },
+                                          "stop_on_tool_error": {
+                                            "type": "boolean"
+                                          },
+                                          "mutation_policy": {
+                                                "type": "object",
+                                                "description": "Explicit operator opt-in for model-driven state changes. Disabled by default.",
+                                                "properties": {
+                                                  "enabled": {
+                                                    "type": "boolean",
+                                                    "description": "Enable model-driven mutation tools for this step."
+                                                  },
+                                                  "allowed_operations": {
+                                                    "type": "array",
+                                                    "minItems": 1,
+                                                    "maxItems": 16,
+                                                    "uniqueItems": true,
+                                                    "items": {
+                                                      "type": "string",
+                                                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                                                    }
+                                                  },
+                                                  "issuer": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 128
+                                                  },
+                                                  "proposal_ttl": {
+                                                    "type": "string",
+                                                    "pattern": "^[0-9]{1,6}(s|m|h)$"
+                                                  },
+                                                  "max_requests": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 100
+                                                  },
+                                                  "budget_window": {
+                                                    "type": "string",
+                                                    "pattern": "^[0-9]{1,6}(s|m|h)$"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "enabled"
+                                                ],
+                                                "additionalProperties": false,
+                                                "allOf": [
+                                                  {
+                                                    "if": {
+                                                      "properties": {
+                                                        "enabled": {
+                                                          "const": true
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "enabled"
+                                                      ]
+                                                    },
+                                                    "then": {
+                                                      "required": [
+                                                        "allowed_operations",
+                                                        "issuer",
+                                                        "max_requests",
+                                                        "budget_window"
+                                                      ]
+                                                    }
+                                                  }
+                                                ]
+                                              },
+                                          "evidence": {
+                                            "type": "object",
+                                            "properties": {
+                                              "allow": {
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "maxItems": 8,
+                                                "uniqueItems": true,
+                                                "items": {
+                                                  "enum": [
+                                                    "source_status",
+                                                    "source_metadata",
+                                                    "indexed_page",
+                                                    "scraped_field",
+                                                    "artifact",
+                                                    "tool_observation"
+                                                  ]
+                                                }
+                                              },
+                                              "default_max_age": {
+                                                "type": "string",
+                                                "pattern": "^[0-9]{1,6}(s|m|h)$"
+                                              },
+                                              "max_payload_bytes": {
+                                                "type": "integer",
+                                                "minimum": 256,
+                                                "maximum": 16384
+                                              }
+                                            },
+                                            "required": [
+                                              "allow"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "budgets": {
+                                            "type": "object",
+                                            "properties": {
+                                              "max_model_rounds": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 8
+                                              },
+                                              "max_tool_calls": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 16
+                                              },
+                                              "max_evidence_records": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 32
+                                              },
+                                              "max_evidence_bytes": {
+                                                "type": "integer",
+                                                "minimum": 1024,
+                                                "maximum": 65536
+                                              },
+                                              "max_total_result_bytes": {
+                                                "type": "integer",
+                                                "minimum": 1024,
+                                                "maximum": 65536
+                                              },
+                                              "max_elapsed": {
+                                                "type": "string",
+                                                "pattern": "^[0-9]{1,6}(s|m|h)$"
+                                              },
+                                              "max_consecutive_denials": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 5
+                                              }
+                                            },
+                                            "additionalProperties": false
+                                          },
+                                          "acceptance": {
+                                            "type": "object",
+                                            "properties": {
+                                              "mode": {
+                                                "enum": [
+                                                  "all",
+                                                  "any"
+                                                ]
+                                              },
+                                              "criteria": {
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "maxItems": 16,
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "type": "string",
+                                                      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                                                    },
+                                                    "description": {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 512
+                                                    },
+                                                    "freshness": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "max_age": {
+                                                          "type": "string",
+                                                          "pattern": "^[0-9]{1,6}(s|m|h)$"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "max_age"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    },
+                                                    "predicate": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "kind": {
+                                                          "enum": [
+                                                            "all",
+                                                            "any",
+                                                            "evidence_exists",
+                                                            "evidence_count",
+                                                            "evidence_field_equals",
+                                                            "evidence_field_in",
+                                                            "evidence_field_number",
+                                                            "evidence_scope",
+                                                            "resource_status",
+                                                            "event_observed"
+                                                          ]
+                                                        },
+                                                        "predicates": {
+                                                          "type": "array",
+                                                          "minItems": 1,
+                                                          "maxItems": 8,
+                                                          "items": {
+                                                            "type": "object"
+                                                          }
+                                                        },
+                                                        "evidence": {
+                                                          "enum": [
+                                                            "source_status",
+                                                            "source_metadata",
+                                                            "indexed_page",
+                                                            "scraped_field",
+                                                            "artifact",
+                                                            "tool_observation"
+                                                          ]
+                                                        },
+                                                        "where": {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "source_id": {
+                                                              "type": "integer",
+                                                              "minimum": 1
+                                                            },
+                                                            "page_url": {
+                                                              "type": "string",
+                                                              "minLength": 1,
+                                                              "maxLength": 2048
+                                                            },
+                                                            "status": {
+                                                              "type": "string",
+                                                              "minLength": 1,
+                                                              "maxLength": 64
+                                                            },
+                                                            "field": {
+                                                              "type": "string",
+                                                              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                                                            },
+                                                            "value": {
+                                                              "type": "string",
+                                                              "maxLength": 512
+                                                            },
+                                                            "tool": {
+                                                              "type": "string",
+                                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                                                            },
+                                                            "arguments_sha256": {
+                                                              "type": "string",
+                                                              "pattern": "^[a-f0-9]{64}$"
+                                                            }
+                                                          },
+                                                          "additionalProperties": false
+                                                        },
+                                                        "path": {
+                                                          "type": "string",
+                                                          "pattern": "^[A-Za-z0-9_-]{1,64}(\\.[A-Za-z0-9_-]{1,64}|\\[[0-9]{1,3}\\])*$"
+                                                        },
+                                                        "quantifier": {
+                                                          "enum": [
+                                                            "any",
+                                                            "all"
+                                                          ]
+                                                        },
+                                                        "op": {
+                                                          "enum": [
+                                                            "eq",
+                                                            "lt",
+                                                            "lte",
+                                                            "gt",
+                                                            "gte"
+                                                          ]
+                                                        },
+                                                        "value": {
+                                                          "oneOf": [
+                                                            {
+                                                              "type": "string",
+                                                              "maxLength": 512
+                                                            },
+                                                            {
+                                                              "type": "number"
+                                                            },
+                                                            {
+                                                              "type": "boolean"
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ]
+                                                        },
+                                                        "values": {
+                                                          "type": "array",
+                                                          "minItems": 1,
+                                                          "maxItems": 16,
+                                                          "uniqueItems": true,
+                                                          "items": {
+                                                            "oneOf": [
+                                                              {
+                                                                "type": "string",
+                                                                "maxLength": 512
+                                                              },
+                                                              {
+                                                                "type": "number"
+                                                              },
+                                                              {
+                                                                "type": "boolean"
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ]
+                                                          }
+                                                        },
+                                                        "resource": {
+                                                          "description": "Source is supported in v1. Information Seed resource status is reserved but rejected until an approved seed authorization scope exists.",
+                                                          "enum": [
+                                                            "source",
+                                                            "information_seed"
+                                                          ]
+                                                        },
+                                                        "resource_id": {
+                                                          "type": "integer",
+                                                          "minimum": 1
+                                                        },
+                                                        "status": {
+                                                          "type": "string",
+                                                          "minLength": 1,
+                                                          "maxLength": 64
+                                                        },
+                                                        "event_type": {
+                                                          "type": "string",
+                                                          "minLength": 1,
+                                                          "maxLength": 128
+                                                        },
+                                                        "source_id": {
+                                                          "type": "integer",
+                                                          "minimum": 1
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "kind"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "id",
+                                                    "description",
+                                                    "predicate"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              }
+                                            },
+                                            "required": [
+                                              "mode",
+                                              "criteria"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "objective",
+                                          "provider",
+                                          "url",
+                                          "model",
+                                          "allowlist",
+                                          "allowed_sources",
+                                          "evidence",
+                                          "acceptance"
+                                        ],
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "prompt"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "messages"
+                                            ]
+                                          }
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  }
+                            }
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                                "action",
+                                "params"
+                            ]
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "process",
+                    "trigger_type",
+                    "trigger_name",
+                    "steps"
+                ]
+            }
+        }
+    },
+    "required": [
+        "jobs"
+    ]
+}

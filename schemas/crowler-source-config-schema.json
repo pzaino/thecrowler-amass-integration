@@ -1,0 +1,599 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/pzaino/thecrowler/main/schemas/crowler-source-config-schema.json",
+  "title": "CROWler Source Configuration",
+  "description": "This is the configuration for a Source (base URL) that the CROWler will use to crawl websites.",
+  "version": "1.0.0",
+  "type": "object",
+  "properties": {
+    "version": {
+      "title": "CROWler Source Configuration version",
+      "description": "This is the version of the CROWler Source configuration, this is for you to version your work.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "format_version": {
+      "title": "CROWler Source Configuration Schema version",
+      "description": "This is the version of the CROWler Source configuration schema.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "examples": [
+        "1.0.0"
+      ]
+    },
+    "author": {
+      "title": "CROWler Source Configuration author",
+      "description": "This is the author of the CROWler Source configuration.",
+      "type": "string"
+    },
+    "description": {
+      "title": "CROWler Source Configuration description",
+      "description": "A description field for you to describe why this custom Source configuration.",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "CROWler Source Configuration creation date",
+      "description": "This is the date when the CROWler Source configuration was created.",
+      "type": "string",
+      "pattern": "(?:(?:(?:(\\d{4})[-\\/\\.](\\d{2})[-\\/\\.](\\d{2}))|(?:(\\d{2})[-\\/\\.](\\d{2})[-\\/\\.](\\d{4})))\\s*(?:T\\s*)?)?(?:(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*([AaPp][Mm])?)?"
+    },
+    "source_name": {
+      "title": "CROWler Configuration source name",
+      "description": "This is the name of the source (URL) that the CROWler will crawl.",
+      "type": "string"
+    },
+    "crawling_config": {
+      "type": "object",
+      "properties": {
+        "proxy": {
+          "type": "string",
+          "format": "uri",
+          "description": "Canonical per-source downstream browser proxy listener. It must be an absolute http, https or socks5 URL with a host and explicit port, and must not contain credentials, a path, a query or a fragment. A blank value inherits the next layer. Precedence for non-sticky sources is crawling_config.proxy, the historical top-level source proxy_url, custom.vdi[].proxy_url for the leased VDI, then vdi[].proxy_url. The exact lowercase sentinel no_proxy is honored only by the legacy and custom.vdi layers; it is not a valid value for this canonical field. For sticky sources this value, when supplied, must equal the selected effective sticky profile's proxy_url listener (the VDI default or an operator-approved custom profile)."
+        },
+        "site": {
+          "type": "string",
+          "format": "uri"
+        },
+        "url_referrer": {
+          "type": "string",
+          "format": "uri",
+          "description": "This is the URL referrer for the source. It is used to set the referrer for the source when crawling."
+        },
+        "alternative_links": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": "This is the list of URLs that the CROWler will use if no links are found on the source. This is useful for sources that have no links or for sources that have links that are not relevant to the source."
+        },
+        "retries_on_redirect": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "This is the number of retries on redirect. Redirects are identified via 'unwanted_urls' patterns. If the CROWler encounters such a redirect, it will retry the original Link this many times before giving up. This can help with certain websites that redirect to different URLs based on the user agent or other factors."
+        },
+        "unwanted_urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Regex pattern to match unwanted redirect URLs."
+          },
+          "description": "This is a list of unwanted URLs patterns that the CROWler uses to detect problematic redirects. If a redirect leads to one of these URLs, the CROWler will attempt to reload the original URL instead. This helps avoid irrelevant or error-prone URLs during crawling. It's not a block list, but a way to tell the system, 'retry the original URL if we get redirected here'."
+        },
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "website",
+            "api",
+            "file",
+            "db"
+          ],
+          "description": "This is the type of the source. It can be a website, an API or a file."
+        },
+        "incognito": {
+          "type": "boolean",
+          "description": "Private-browsing override for this source only. When omitted, the historical behaviour is preserved (Chrome and Chromium launch in private mode). true forces a private session, false forces a normal session. An explicit null, string, number, array or object is rejected; omit the key to inherit. The option is honoured by Chrome and Chromium; Firefox has no equivalent launch flag, so the setting is ignored there. Sessions are isolated by the VDI either way."
+        },
+        "follow_redirects": {
+          "type": "boolean",
+          "description": "Redirect policy override for this source only. When omitted, http_headers.follow_redirects applies. When set, it becomes the effective policy for this source: HTTP metadata collection uses it directly, and browser navigation refuses to accept a page that landed on a different resource, retrying up to retries_on_redirect times before failing. An explicit null, string, number, array or object is rejected; omit the key to inherit. Only standards-equivalent spellings are treated as the same resource (scheme/host case, default port, origin-root path); /hotel and /hotel/, repeated slashes, escaped separators, path case and any query difference count as redirects. The browser itself always performs the HTTP redirect; this option controls acceptance, not interception. Source restrictions, unwanted_urls and ownership checks still apply to the final URL when enforce_final_url_scope is enabled."
+        },
+        "enforce_final_url_scope": {
+          "type": "boolean",
+          "description": "Opt-in, source-only final-document acceptance check. Default false preserves the historical redirect behaviour. When true, the URL the browser actually reached after navigation, redirects, alternative links or click/right-click must still satisfy the source's restricted level, url_patterns and unwanted_urls before the page is collected or indexed. A standards-equivalent spelling of the requested resource (scheme/host case, default port, origin-root path, fragment) remains accepted. Level 0 accepts only the source resource; level 4 relies on url_patterns/unwanted_urls. This is acceptance, not request interception: the browser may already have requested the final URL. An explicit null, string, number, array or object is rejected; omit the key to keep the historical behaviour."
+        },
+        "check_for_robots": {
+          "type": "boolean",
+          "description": "Robots Exclusion Protocol (REP) override for this source only. When omitted, crawler.check_for_robots applies. When set, it becomes the effective opt-in for this source: the engine retrieves the origin's /robots.txt through the already leased VDI session before the first target navigation, parses the rules locally and admits crawl targets through the existing URL admission path. Missing files and confirmed 4xx responses allow the origin; 5xx, network failures, timeouts, 429 and missing response metadata deny the origin for the crawl. Only HTTP(S) sources use the policy; other source families keep their existing behaviour. Traversal is limited to origins with an acquired policy. An explicit null, string, number, array or object is rejected; omit the key to inherit. This is crawl-target admission, not request interception."
+        },
+        "sticky_session": {
+          "type": "boolean",
+          "description": "Explicit sticky-session override for this source. Omitted inherits the effective VDI selection: a global sticky default is used when vdi[].proxy_url selects its sticky listener, a selected custom.vdi[].sticky_session profile is used when present, and a configured sticky listener selected by an ordinary proxy override triggers rotation rather than unrotated browsing. true requires a complete effective profile and fails closed if it is missing or an explicit source proxy contradicts it. false disables inherited sticky mode and fails closed if the effective proxy still selects a known sticky listener. custom.vdi[].sticky_session can name a complete profile even when the global VDI has no sticky default, but only when the operator approved the exact profile for that VDI. Only browser-backed sources are supported; email and network-only sources are rejected when sticky is explicitly requested. An explicit null, string, number, array or object is rejected. This value never contains tokens, rotation URLs or session identifiers."
+        },
+        "load_validation": {
+          "title": "Page Load Validation",
+          "description": "Rules that declare a page 'loaded correctly' based on current URL and DOM checks.",
+          "type": "object",
+          "properties": {
+            "groups": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/properties/crawling_config/properties/load_validation/definitions/validationGroup"
+              }
+            }
+          },
+          "required": [
+            "groups"
+          ],
+          "additionalProperties": false,
+          "definitions": {
+            "validationGroup": {
+              "type": "object",
+              "properties": {
+                "url_pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "PCRE-style regex applied to the CURRENT URL after navigation."
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "seed_only",
+                    "source_domain",
+                    "same_origin",
+                    "all_crawled"
+                  ],
+                  "default": "source_domain"
+                },
+                "validations": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "#/properties/crawling_config/properties/load_validation/definitions/validation"
+                  }
+                },
+                "any_validation_satisfies": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "If true, the group passes when any validation passes (default)."
+                },
+                "on_fail": {
+                  "type": "string",
+                  "enum": [
+                    "retry",
+                    "mark_invalid",
+                    "skip",
+                    "log_only"
+                  ],
+                  "default": "mark_invalid",
+                  "description": "Action when no validation passes."
+                },
+                "max_retries": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 0,
+                  "description": "Group-level retries when on_fail=retry."
+                }
+              },
+              "required": [
+                "url_pattern",
+                "validations"
+              ],
+              "additionalProperties": false
+            },
+            "validation": {
+              "type": "object",
+              "properties": {
+                "dom_checks": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "#/properties/crawling_config/properties/load_validation/definitions/domCheck"
+                  }
+                },
+                "all_checks_must_pass": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "AND across checks when true, otherwise OR."
+                },
+                "on_fail": {
+                  "type": "string",
+                  "enum": [
+                    "retry"
+                  ],
+                  "description": "If present and set to 'retry', the engine may retry this validation before moving on."
+                },
+                "max_retries": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 0,
+                  "description": "Retries for this validation when on_fail=retry."
+                }
+              },
+              "required": [
+                "dom_checks"
+              ],
+              "additionalProperties": false
+            },
+            "domCheck": {
+              "type": "object",
+              "properties": {
+                "selector": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "CSS selector used to select elements to validate. Mirrors ruleset selectors style."
+                },
+                "timeout": {
+                  "type": "string",
+                  "description": "Seconds or ExprTerpreter expression (e.g., 'random(1,3)')."
+                },
+                "conditions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/properties/crawling_config/properties/load_validation/definitions/domCondition"
+                  },
+                  "description": "ANY-of conditions over the selected elements. If omitted, defaults to 'exists >= 1' at runtime."
+                }
+              },
+              "required": [
+                "selector"
+              ],
+              "additionalProperties": false
+            },
+            "domCondition": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "exists",
+                    "not_exists",
+                    "text",
+                    "attribute",
+                    "count"
+                  ]
+                },
+                "attribute": {
+                  "type": "string",
+                  "description": "Required when type='attribute'."
+                },
+                "pattern": {
+                  "type": "string",
+                  "description": "Regex for type='text' or type='attribute'."
+                },
+                "min_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "For type='exists' or 'count'."
+                },
+                "max_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "For type='count'."
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "attribute"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "attribute",
+                      "pattern"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "text"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "pattern"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "exists"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "min_count": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "count"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "min_count"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "site"
+      ]
+    },
+    "execution_plan": {
+      "title": "CROWler Source Crawling Execution Plan",
+      "description": "This is the execution plan for the crawling of the source. It is the plan that the CROWler will use to crawl the source.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "title": "CROWler Execution Plan Label",
+            "description": "This is the label for the execution plan. It is the label that the CROWler will use to identify the execution plan's step.",
+            "type": "string"
+          },
+          "conditions": {
+            "title": "CROWler Execution Plan Conditions",
+            "description": "This is the conditions for the execution plan. These are the conditions that have to be met to trigger the Execution plan action (aka apply rulesets etc.).",
+            "type": "object",
+            "properties": {
+              "url_patterns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "url_block_patterns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "URL patterns to block at the browser network layer using CDP."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "url_patterns"
+            ]
+          },
+          "rulesets": {
+            "title": "CROWler Execution Plan Rulesets to apply for this Source",
+            "description": "This is the list of rulesets that the CROWler will use to apply for the source.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule_groups": {
+            "title": "CROWler Execution Plan Rule Groups to apply for this Source",
+            "description": "This is the list of rule groups that the CROWler will use to apply for the source. You can use this to list specific rule groups that the CROWler will have to apply for the source.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rules": {
+            "title": "CROWler Execution Plan Rules to apply for this Source",
+            "description": "This is the list of rules that the CROWler will use to apply for the source. You can use this to list specific rules that the CROWler will have to apply for the source.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "additional_conditions": {
+            "title": "CROWler Execution Plan Additional Conditions",
+            "description": "This is the additional conditions for the execution plan. It supports custom tags, but those have to be supported by the CROWler code otherwise they'll be ignored.",
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "conditions"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "rulesets"
+            ]
+          },
+          {
+            "required": [
+              "rule_groups"
+            ]
+          },
+          {
+            "required": [
+              "rules"
+            ]
+          }
+        ]
+      }
+    },
+    "rule_parameters": {
+      "title": "CROWler Source Rule Parameters",
+      "description": "Source-scoped parameters made available to rules while processing this Source.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "scraping": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "detection": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "crawling": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "custom": {
+      "title": "CROWler Source Custom Configuration",
+      "description": "This is the custom configuration for the source. You can use this to add custom configurations for the source. The custom.crawler object can override supported crawler policies for this source. The custom.vdi array is matched positionally to the configured VDI list; a sticky_session profile in it is privileged and must exactly match an operator-approved profile for that VDI.",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "crawler": {
+          "title": "Per-Source Crawler Overrides",
+          "description": "Optional overrides for the global crawler settings. Omitted keys inherit the global configuration. This block accepts the crawler settings supported by the source merge, including change_useragent and browser_setup_policy.",
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "change_useragent": {
+              "title": "Per-Source User-Agent Change Policy",
+              "description": "Overrides crawler.change_useragent for this source. The existing policy values and semantics are unchanged; omission inherits the global value.",
+              "type": "string",
+              "enum": [
+                "always",
+                "never",
+                "on_start",
+                ""
+              ]
+            },
+            "browser_setup_policy": {
+              "title": "Per-Source Browser Session Setup Policy",
+              "description": "Overrides crawler.browser_setup_policy for this source. 'always' preserves the historical setup before every page; 'on_session_start' performs generic setup once per live WebDriver session while page-specific preparation still runs on every page. An omitted key inherits the global value; an explicit empty or unrecognized value preserves the historical always behaviour.",
+              "type": "string",
+              "enum": [
+                "always",
+                "on_session_start",
+                ""
+              ]
+            }
+          }
+        },
+        "vdi": {
+          "title": "Per-Source VDI Overrides",
+          "description": "Positional per-VDI overrides for this source. Unrelated extension keys remain allowed. A proxy_url changes the downstream listener for this source only. A sticky_session object replaces the effective sticky profile for this source and must match the operator's vdi[].sticky_session default or an entry in vdi[].approved_sticky_profiles for the same VDI index. The runtime binds the crawl to the leased VDI: source host, port, sslmode and browser type must match the leased VDI without changing the launcher decision (host comparison trims and ignores case; sslmode mirrors the launcher; browser type matches after trimming and case-folding) and cannot redirect the Selenium session to another VDI.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Legacy per-source Selenium host override. It must match the leased VDI host after trimming surrounding whitespace and comparing case-insensitively; no DNS alias resolution is performed and a different host is rejected before rotation or browser creation."
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535,
+                "description": "Legacy per-source Selenium port override. It must equal the leased VDI port; a different port is rejected before rotation or browser creation."
+              },
+              "sslmode": {
+                "type": "string",
+                "description": "Legacy per-source Selenium endpoint scheme override. The effective launcher scheme must match the leased VDI: exact-case `enable` means HTTPS and every other value means HTTP. A spelling that would change that decision is rejected; an equivalent spelling is replaced by the leased value in the effective session."
+              },
+              "type": {
+                "type": "string",
+                "description": "Legacy per-source browser family override. It must match the leased VDI browser type; a different type is rejected before CDP selection or browser creation."
+              },
+              "proxy_url": {
+                "type": "string",
+                "description": "Optional downstream browser proxy listener (for ex. microproxy) for this source and VDI position. It must be an absolute http, https or socks5 URL with a host and explicit port, without credentials, a path, a query or a fragment. When a sticky profile is selected, an explicit value must equal that profile's proxy_url; the legacy no_proxy sentinel is not allowed for sticky sessions."
+              },
+              "sticky_session": {
+                "title": "Source-Selected Sticky Session Profile",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "proxy_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Absolute http or https sticky downstream listener (for ex. microproxy instance), including host and explicit port, without credentials, a path, a query or a fragment."
+                  },
+                  "api_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Absolute http or https microproxy data-plane API origin reachable by the engine, including host and explicit port."
+                  },
+                  "vdi_api_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional absolute http or https microproxy data-plane API origin as seen from Chrome/Chromium inside the VDI."
+                  },
+                  "token_env": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                    "description": "Name of an engine environment variable approved by the operator for this profile. It is never a token value."
+                  },
+                  "provider": {
+                    "type": "string",
+                    "description": "Exact provider name the rotation response must report."
+                  }
+                },
+                "required": [
+                  "proxy_url",
+                  "api_url",
+                  "token_env",
+                  "provider"
+                ],
+                "description": "Complete source-selected sticky profile. This is a full replacement, not a partial merge. It must exactly match the VDI's sticky_session default or an approved_sticky_profiles entry, including proxy_url, api_url, optional vdi_api_url, token_env and provider. A source can never supply a token value. crawling_config.sticky_session:false conflicts with this object."
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "custom": {
+            "crawler": {
+              "max_depth": 5,
+              "max_pages": 1000
+            }
+          }
+        }
+      ]
+    },
+    "meta_data": {
+      "title": "CROWler Source MetaData Configuration",
+      "description": "This is a generic container of structured data that a user wants to be stored with the source and copied in every structured object generated by the CROWler. For instance we can put in here our own IDs for the source, or any other structured data that we want to be stored with every object the CROWler generates out of using/crawling this Source.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "source_name",
+    "crawling_config"
+  ]
+}
